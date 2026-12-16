@@ -1,0 +1,10 @@
+bin/
+obj/
+publish/
+/artifacts/
+/AudioDial.exe
+/AudioDial-*.exe
+audio-report.txt
+ui-report.txt
+midi-report.txt
+*-report.txt

@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">AudioDial control surface</title>
+  <desc id="desc">A dark AudioDial window with eight channel controls, separate action buttons, and a fader.</desc>
+  <defs>
+    <linearGradient id="knob" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#555"/>
+      <stop offset="1" stop-color="#242424"/>
+    </linearGradient>
+    <g id="dial-active">
+      <g fill="#ff8a24">
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-135)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-117)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-99)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-81)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-63)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-45)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-27)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-9)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(9)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(27)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(45)"/>
+      </g>
+      <g fill="#444">
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(63)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(81)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(99)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(117)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(135)"/>
+      </g>
+      <circle r="35" fill="url(#knob)" stroke="#555" stroke-width="1.5"/>
+      <path d="M0 0 L23 22" fill="none" stroke="#ff8a24" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="dial-muted">
+      <g fill="#444">
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-135)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-117)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-99)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-81)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-63)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-45)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-27)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(-9)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(9)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(27)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(45)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(63)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(81)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(99)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(117)"/>
+        <rect x="-2.5" y="-50" width="5" height="10" rx="2.5" transform="rotate(135)"/>
+      </g>
+      <circle r="35" fill="url(#knob)" stroke="#484848" stroke-width="1.5"/>
+      <path d="M0 0 L23 22" fill="none" stroke="#555" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; }
+      .white { fill: #f2f2f2; }
+      .muted { fill: #a2a2a2; }
+      .orange { fill: #ff8a24; }
+      .micro { font-size: 12px; }
+      .small { font-size: 14px; }
+      .stroke { stroke: #363636; }
+    </style>
+  </defs>
+  <rect width="1440" height="820" rx="18" fill="#0b0b0b"/>
+  <rect x="1" y="1" width="1438" height="818" rx="17" fill="none" stroke="#282828" stroke-width="2"/>
+  <rect x="1" y="1" width="1438" height="42" rx="17" fill="#101010"/>
+  <path d="M1 42 H1439" stroke="#262626"/>
+  <g transform="translate(20 10)">
+    <rect width="24" height="24" rx="6" fill="#272727"/>
+    <circle cx="12" cy="12" r="6" fill="none" stroke="#ff8a24" stroke-width="1.5"/>
+    <path d="M12 12 L16 16" stroke="#ff8a24" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M12 3 V5 M21 12 H19 M12 21 V19 M3 12 H5" stroke="#ff8a24" stroke-width="1.3" stroke-linecap="round"/>
+  </g>
+  <text x="53" y="28" class="white" font-size="16" font-weight="600">AudioDial</text>
+  <text x="22" y="76" class="orange" font-size="13" font-weight="700" letter-spacing=".7">X-TOUCH MINI</text>
+  <text x="22" y="113" class="white" font-size="29" font-weight="600">Control surface</text>
+  <text x="22" y="151" class="muted" font-size="14">MC mode · A opens AudioDial · B mutes the fader</text>
+  <g font-size="13" font-weight="600" text-anchor="middle">
+    <rect x="562" y="61" width="132" height="40" rx="11" fill="#242424" stroke="#3a3a3a"/><text x="628" y="86" class="white">Mackie Control ▾</text>
+    <rect x="702" y="61" width="146" height="40" rx="11" fill="#242424" stroke="#3a3a3a"/><text x="775" y="86" class="white">X-TOUCH MINI ▾</text>
+    <rect x="856" y="61" width="133" height="40" rx="11" fill="#242424" stroke="#3a3a3a"/><text x="922" y="86" class="white">Popup position</text>
+    <rect x="997" y="61" width="146" height="40" rx="11" fill="#242424" stroke="#3a3a3a"/><text x="1070" y="86" class="white">Dial step · 0.25 dB</text>
+    <rect x="1151" y="61" width="116" height="40" rx="11" fill="#242424" stroke="#3a3a3a"/><text x="1209" y="86" class="white">Startup · Off</text>
+    <rect x="1275" y="61" width="142" height="40" rx="11" fill="#242424" stroke="#3a3a3a"/><text x="1346" y="86" class="white">Refresh</text>
+  </g>
+  <rect x="1141" y="116" width="276" height="38" rx="10" fill="#202020" stroke="#393939"/>
+  <circle cx="1161" cy="135" r="7" fill="none" stroke="#ff8a24" stroke-width="2"/>
+  <path d="M1161 131 V135 L1164 137" fill="none" stroke="#ff8a24" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="1177" y="140" class="white" font-size="13">Speakers · default output</text>
+  <g transform="translate(24 185)">
+    <g transform="translate(0 0)">
+      <rect width="132" height="394" rx="13" fill="#181818" stroke="#3a3a3a"/>
+      <text x="11" y="24" class="orange micro" font-weight="700">DIAL 01</text><rect x="98" y="8" width="24" height="24" rx="8" fill="#242424" stroke="#414141"/><circle cx="110" cy="20" r="4" fill="none" stroke="#b8b8b8" stroke-width="1.4"/><path d="M110 13 V15 M110 25 V27 M103 20 H105 M115 20 H117" stroke="#b8b8b8" stroke-width="1.3"/>
+      <use href="#dial-active" transform="translate(66 104)"/>
+      <rect x="9" y="160" width="114" height="46" rx="9" fill="#262626" stroke="#3b3b3b"/><circle cx="25" cy="183" r="9" fill="#353535"/><path d="M20 181 H23 L27 178 V188 L23 185 H20 Z M29 180 Q33 183 29 186" fill="none" stroke="#ffad64" stroke-width="1.5" stroke-linejoin="round"/><text x="75" y="187" class="white small" text-anchor="middle">Master output</text><text x="113" y="176" class="muted" font-size="11">×</text>
+      <rect x="9" y="214" width="114" height="36" rx="9" fill="#262626" stroke="#3b3b3b"/><text x="66" y="237" class="white small" text-anchor="middle">＋ Add target</text>
+      <text x="10" y="278" class="muted micro">1 audio control</text><text x="120" y="278" class="orange small" font-weight="700" text-anchor="end">100%</text>
+      <rect x="10" y="292" width="112" height="7" rx="3.5" fill="#363636"/><rect x="10" y="292" width="108" height="7" rx="3.5" fill="#ff8a24"/><circle cx="118" cy="295.5" r="8" fill="#ff9a3b" stroke="#ffc08a" stroke-width="2"/>
+      <rect x="9" y="317" width="114" height="38" rx="10" fill="#4a2a11" stroke="#ff8a24"/><path d="M48 334 H52 L57 330 V342 L52 338 H48 Z" fill="none" stroke="#ffd0a5" stroke-width="1.4"/><text x="82" y="341" class="white small" text-anchor="middle">Mute</text>
+    </g>
+    <g transform="translate(140 0)">
+      <rect width="132" height="394" rx="13" fill="#181818" stroke="#3a3a3a"/>
+      <text x="11" y="24" class="orange micro" font-weight="700">DIAL 02</text><rect x="98" y="8" width="24" height="24" rx="8" fill="#242424" stroke="#414141"/><circle cx="110" cy="20" r="4" fill="none" stroke="#b8b8b8" stroke-width="1.4"/><path d="M110 13 V15 M110 25 V27 M103 20 H105 M115 20 H117" stroke="#b8b8b8" stroke-width="1.3"/>
+      <use href="#dial-active" transform="translate(66 104)"/>
+      <rect x="9" y="160" width="114" height="46" rx="9" fill="#262626" stroke="#3b3b3b"/><rect x="16" y="174" width="18" height="18" rx="4" fill="#353535"/><path d="M21 179 H29 M21 183 H29 M21 187 H27" stroke="#ffad64" stroke-width="1.4"/><text x="77" y="187" class="white small" text-anchor="middle">Browser</text><text x="113" y="176" class="muted" font-size="11">×</text>
+      <rect x="9" y="214" width="114" height="36" rx="9" fill="#262626" stroke="#3b3b3b"/><text x="66" y="237" class="white small" text-anchor="middle">＋ Add target</text>
+      <text x="10" y="278" class="muted micro">1 audio control</text><text x="120" y="278" class="orange small" font-weight="700" text-anchor="end">72%</text>
+      <rect x="10" y="292" width="112" height="7" rx="3.5" fill="#363636"/><rect x="10" y="292" width="81" height="7" rx="3.5" fill="#ff8a24"/><circle cx="91" cy="295.5" r="8" fill="#ff9a3b" stroke="#ffc08a" stroke-width="2"/>
+      <rect x="9" y="317" width="114" height="38" rx="10" fill="#4a2a11" stroke="#ff8a24"/><path d="M48 334 H52 L57 330 V342 L52 338 H48 Z" fill="none" stroke="#ffd0a5" stroke-width="1.4"/><text x="82" y="341" class="white small" text-anchor="middle">Mute</text>
+    </g>
+    <g transform="translate(280 0)">
+      <rect width="132" height="394" rx="13" fill="#181818" stroke="#3a3a3a"/>
+      <text x="11" y="24" class="orange micro" font-weight="700">DIAL 03</text><rect x="98" y="8" width="24" height="24" rx="8" fill="#242424" stroke="#414141"/><circle cx="110" cy="20" r="4" fill="none" stroke="#b8b8b8" stroke-width="1.4"/><path d="M110 13 V15 M110 25 V27 M103 20 H105 M115 20 H117" stroke="#b8b8b8" stroke-width="1.3"/>
+      <use href="#dial-active" transform="translate(66 104)"/>
+      <rect x="9" y="160" width="114" height="46" rx="9" fill="#262626" stroke="#3b3b3b"/><circle cx="25" cy="183" r="9" fill="#353535"/><circle cx="25" cy="183" r="4" fill="none" stroke="#b9c5ff" stroke-width="1.5"/><text x="77" y="187" class="white small" text-anchor="middle">Chat app</text><text x="113" y="176" class="muted" font-size="11">×</text>
+      <rect x="9" y="214" width="114" height="36" rx="9" fill="#262626" stroke="#3b3b3b"/><text x="66" y="237" class="white small" text-anchor="middle">＋ Add target</text>
+      <text x="10" y="278" class="muted micro">1 audio control</text><text x="120" y="278" class="orange small" font-weight="700" text-anchor="end">52%</text>
+      <rect x="10" y="292" width="112" height="7" rx="3.5" fill="#363636"/><rect x="10" y="292" width="58" height="7" rx="3.5" fill="#ff8a24"/><circle cx="68" cy="295.5" r="8" fill="#ff9a3b" stroke="#ffc08a" stroke-width="2"/>
+      <rect x="9" y="317" width="114" height="38" rx="10" fill="#4a2a11" stroke="#ff8a24"/><path d="M48 334 H52 L57 330 V342 L52 338 H48 Z" fill="none" stroke="#ffd0a5" stroke-width="1.4"/><text x="82" y="341" class="white small" text-anchor="middle">Mute</text>
+    </g>
+    <g transform="translate(420 0)">
+      <rect width="132" height="394" rx="13" fill="#181818" stroke="#3a3a3a"/>
+      <text x="11" y="24" class="orange micro" font-weight="700">DIAL 04</text><rect x="98" y="8" width="24" height="24" rx="8" fill="#242424" stroke="#414141"/><circle cx="110" cy="20" r="4" fill="none" stroke="#b8b8b8" stroke-width="1.4"/><path d="M110 13 V15 M110 25 V27 M103 20 H105 M115 20 H117" stroke="#b8b8b8" stroke-width="1.3"/>
+      <use href="#dial-active" transform="translate(66 104)"/>
+      <rect x="9" y="160" width="114" height="46" rx="9" fill="#262626" stroke="#3b3b3b"/><circle cx="25" cy="183" r="9" fill="#353535"/><path d="M22 182 L25 179 L28 182 V187 H22 Z" fill="none" stroke="#ffad64" stroke-width="1.5"/><text x="77" y="187" class="white small" text-anchor="middle">Music app</text><text x="113" y="176" class="muted" font-size="11">×</text>
+      <rect x="9" y="214" width="114" height="36" rx="9" fill="#262626" stroke="#3b3b3b"/><text x="66" y="237" class="white small" text-anchor="middle">＋ Add target</text>
+      <text x="10" y="278" class="muted micro">1 audio control</text><text x="120" y="278" class="orange small" font-weight="700" text-anchor="end">64%</text>
+      <rect x="10" y="292" width="112" height="7" rx="3.5" fill="#363636"/><rect x="10" y="292" width="72" height="7" rx="3.5" fill="#ff8a24"/><circle cx="82" cy="295.5" r="8" fill="#ff9a3b" stroke="#ffc08a" stroke-width="2"/>
+      <rect x="9" y="317" width="114" height="38" rx="10" fill="#4a2a11" stroke="#ff8a24"/><path d="M48 334 H52 L57 330 V342 L52 338 H48 Z" fill="none" stroke="#ffd0a5" stroke-width="1.4"/><text x="82" y="341" class="white small" text-anchor="middle">Mute</text>
+    </g>
+    <g transform="translate(560 0)">
+      <rect width="132" height="394" rx="13" fill="#181818" stroke="#3a3a3a"/>
+      <text x="11" y="24" class="orange micro" font-weight="700">DIAL 05</text><rect x="98" y="8" width="24" height="24" rx="8" fill="#242424" stroke="#414141"/><circle cx="110" cy="20" r="4" fill="none" stroke="#b8b8b8" stroke-width="1.4"/><path d="M110 13 V15 M110 25 V27 M103 20 H105 M115 20 H117" stroke="#b8b8b8" stroke-width="1.3"/>
+      <use href="#dial-active" transform="translate(66 104)"/>
+      <rect x="9" y="160" width="114" height="46" rx="9" fill="#262626" stroke="#3b3b3b"/><rect x="16" y="174" width="18" height="18" rx="4" fill="#353535"/><path d="M20 187 L25 177 L30 187 Z" fill="none" stroke="#ffad64" stroke-width="1.4"/><text x="77" y="187" class="white small" text-anchor="middle">Game</text><text x="113" y="176" class="muted" font-size="11">×</text>
+      <rect x="9" y="214" width="114" height="36" rx="9" fill="#262626" stroke="#3b3b3b"/><text x="66" y="237" class="white small" text-anchor="middle">＋ Add target</text>
+      <text x="10" y="278" class="muted micro">1 audio control</text><text x="120" y="278" class="orange small" font-weight="700" text-anchor="end">35%</text>
+      <rect x="10" y="292" width="112" height="7" rx="3.5" fill="#363636"/><rect x="10" y="292" width="39" height="7" rx="3.5" fill="#ff8a24"/><circle cx="49" cy="295.5" r="8" fill="#ff9a3b" stroke="#ffc08a" stroke-width="2"/>
+      <rect x="9" y="317" width="114" height="38" rx="10" fill="#4a2a11" stroke="#ff8a24"/><path d="M48 334 H52 L57 330 V342 L52 338 H48 Z" fill="none" stroke="#ffd0a5" stroke-width="1.4"/><text x="82" y="341" class="white small" text-anchor="middle">Mute</text>
+    </g>
+    <g transform="translate(700 0)">
+      <rect width="132" height="394" rx="13" fill="#181818" stroke="#3a3a3a"/>
+      <text x="11" y="24" class="orange micro" font-weight="700">DIAL 06</text><rect x="98" y="8" width="24" height="24" rx="8" fill="#242424" stroke="#414141"/><circle cx="110" cy="20" r="4" fill="none" stroke="#b8b8b8" stroke-width="1.4"/><path d="M110 13 V15 M110 25 V27 M103 20 H105 M115 20 H117" stroke="#b8b8b8" stroke-width="1.3"/>
+      <use href="#dial-active" transform="translate(66 104)"/>
+      <rect x="9" y="160" width="114" height="46" rx="9" fill="#262626" stroke="#3b3b3b"/><circle cx="25" cy="183" r="9" fill="#353535"/><path d="M20 181 H22 L26 178 V188 L22 185 H20 Z" fill="none" stroke="#ffad64" stroke-width="1.5"/><text x="77" y="187" class="white small" text-anchor="middle">Voice app</text><text x="113" y="176" class="muted" font-size="11">×</text>
+      <rect x="9" y="214" width="114" height="36" rx="9" fill="#262626" stroke="#3b3b3b"/><text x="66" y="237" class="white small" text-anchor="middle">＋ Add target</text>
+      <text x="10" y="278" class="muted micro">1 audio control</text><text x="120" y="278" class="orange small" font-weight="700" text-anchor="end">80%</text>
+      <rect x="10" y="292" width="112" height="7" rx="3.5" fill="#363636"/><rect x="10" y="292" width="90" height="7" rx="3.5" fill="#ff8a24"/><circle cx="100" cy="295.5" r="8" fill="#ff9a3b" stroke="#ffc08a" stroke-width="2"/>
+      <rect x="9" y="317" width="114" height="38" rx="10" fill="#4a2a11" stroke="#ff8a24"/><path d="M48 334 H52 L57 330 V342 L52 338 H48 Z" fill="none" stroke="#ffd0a5" stroke-width="1.4"/><text x="82" y="341" class="white small" text-anchor="middle">Mute</text>
+    </g>
+    <g transform="translate(840 0)">
+      <rect width="132" height="394" rx="13" fill="#181818" stroke="#3a3a3a"/>
+      <text x="11" y="24" class="orange micro" font-weight="700">DIAL 07</text><rect x="98" y="8" width="24" height="24" rx="8" fill="#242424" stroke="#414141"/><circle cx="110" cy="20" r="4" fill="none" stroke="#b8b8b8" stroke-width="1.4"/><path d="M110 13 V15 M110 25 V27 M103 20 H105 M115 20 H117" stroke="#b8b8b8" stroke-width="1.3"/>
+      <use href="#dial-active" transform="translate(66 104)"/>
+      <rect x="9" y="160" width="114" height="46" rx="9" fill="#262626" stroke="#3b3b3b"/><rect x="16" y="174" width="18" height="18" rx="4" fill="#353535"/><path d="M20 179 H30 V187 H20 Z M22 182 H28" fill="none" stroke="#ffad64" stroke-width="1.3"/><text x="77" y="187" class="white small" text-anchor="middle">Focus · app</text><text x="113" y="176" class="muted" font-size="11">×</text>
+      <rect x="9" y="214" width="114" height="36" rx="9" fill="#262626" stroke="#3b3b3b"/><text x="66" y="237" class="white small" text-anchor="middle">＋ Add target</text>
+      <text x="10" y="278" class="muted micro">1 audio control</text><text x="120" y="278" class="orange small" font-weight="700" text-anchor="end">45%</text>
+      <rect x="10" y="292" width="112" height="7" rx="3.5" fill="#363636"/><rect x="10" y="292" width="50" height="7" rx="3.5" fill="#ff8a24"/><circle cx="60" cy="295.5" r="8" fill="#ff9a3b" stroke="#ffc08a" stroke-width="2"/>
+      <rect x="9" y="317" width="114" height="38" rx="10" fill="#4a2a11" stroke="#ff8a24"/><path d="M48 334 H52 L57 330 V342 L52 338 H48 Z" fill="none" stroke="#ffd0a5" stroke-width="1.4"/><text x="82" y="341" class="white small" text-anchor="middle">Mute</text>
+    </g>
+    <g transform="translate(980 0)">
+      <rect width="132" height="394" rx="13" fill="#181818" stroke="#3a3a3a"/>
+      <text x="11" y="24" class="orange micro" font-weight="700">DIAL 08</text><rect x="98" y="8" width="24" height="24" rx="8" fill="#242424" stroke="#414141"/><circle cx="110" cy="20" r="4" fill="none" stroke="#b8b8b8" stroke-width="1.4"/><path d="M110 13 V15 M110 25 V27 M103 20 H105 M115 20 H117" stroke="#b8b8b8" stroke-width="1.3"/>
+      <use href="#dial-muted" transform="translate(66 104)"/>
+      <text x="66" y="196" class="muted small" text-anchor="middle">No assignments</text>
+      <rect x="9" y="214" width="114" height="36" rx="9" fill="#262626" stroke="#3b3b3b"/><text x="66" y="237" class="white small" text-anchor="middle">＋ Add target</text>
+      <text x="10" y="278" class="muted micro">No assignments</text><text x="120" y="278" class="muted small" text-anchor="end">—</text>
+      <rect x="10" y="292" width="112" height="7" rx="3.5" fill="#363636"/><circle cx="12" cy="295.5" r="8" fill="#ff9a3b" stroke="#ffc08a" stroke-width="2"/>
+      <rect x="9" y="317" width="114" height="38" rx="10" fill="#222" stroke="#333"/><path d="M48 334 H52 L57 330 V342 L52 338 H48 Z" fill="none" stroke="#777" stroke-width="1.4"/><text x="82" y="341" class="muted small" text-anchor="middle">Mute</text>
+    </g>
+    <g transform="translate(1154 0)">
+      <rect width="262" height="394" rx="13" fill="#181818" stroke="#3a3a3a"/>
+      <text x="131" y="28" class="orange small" font-weight="700" text-anchor="middle">FADER</text>
+      <text x="131" y="56" class="muted micro" text-anchor="middle">Recording device or master output</text>
+      <text x="131" y="84" class="white small" text-anchor="middle">Microphone</text>
+      <rect x="126" y="106" width="10" height="145" rx="5" fill="#363636"/>
+      <rect x="126" y="157" width="10" height="94" rx="5" fill="#ff8a24"/>
+      <circle cx="131" cy="157" r="10" fill="#ff9a3b" stroke="#ffc08a" stroke-width="2"/>
+      <text x="131" y="278" class="orange small" font-weight="700" text-anchor="middle">65%</text>
+      <rect x="20" y="294" width="222" height="35" rx="9" fill="#262626" stroke="#3b3b3b"/><text x="131" y="317" class="white small" text-anchor="middle">Fader targets</text>
+      <rect x="20" y="340" width="106" height="38" rx="9" fill="#262626" stroke="#3b3b3b"/><rect x="136" y="340" width="106" height="38" rx="9" fill="#4a2a11" stroke="#ff8a24"/><text x="73" y="364" class="white small" text-anchor="middle">A · Show app</text><text x="189" y="364" class="white small" text-anchor="middle">B · Mute fader</text>
+    </g>
+  </g>
+  <g font-size="12" font-weight="600" text-anchor="middle">
+    <rect x="24" y="593" width="132" height="43" rx="10" fill="#242424" stroke="#414141"/><text x="90" y="620" class="muted">A01 · Mute</text>
+    <rect x="164" y="593" width="132" height="43" rx="10" fill="#242424" stroke="#414141"/><text x="230" y="620" class="muted">A02 · Media</text>
+    <rect x="304" y="593" width="132" height="43" rx="10" fill="#242424" stroke="#414141"/><text x="370" y="620" class="muted">A03 · Run app</text>
+    <rect x="444" y="593" width="132" height="43" rx="10" fill="#242424" stroke="#414141"/><text x="510" y="620" class="muted">A04 · Script</text>
+    <rect x="584" y="593" width="132" height="43" rx="10" fill="#242424" stroke="#414141"/><text x="650" y="620" class="muted">A05 · Open file</text>
+    <rect x="724" y="593" width="132" height="43" rx="10" fill="#242424" stroke="#414141"/><text x="790" y="620" class="muted">A06 · Action</text>
+    <rect x="864" y="593" width="132" height="43" rx="10" fill="#242424" stroke="#414141"/><text x="930" y="620" class="muted">A07 · Next</text>
+    <rect x="1004" y="593" width="132" height="43" rx="10" fill="#242424" stroke="#414141"/><text x="1070" y="620" class="muted">A08 · Action</text>
+  </g>
+  <path d="M22 673 H1418" stroke="#282828"/>
+  <text x="24" y="704" class="orange small">MIDI input: X-TOUCH MINI · 0 messages/s · LED output ready</text>
+  <text x="24" y="730" class="muted micro">Application assignments and labels shown here are illustrative.</text>
+</svg>

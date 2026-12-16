@@ -2,9 +2,11 @@
 
 AudioDial is a Windows 11 mixer for the Behringer X-Touch Mini. The control surface mirrors the eight encoders, two button rows, and fader. Each dial can control several applications and the selected master output together.
 
-## Windows installer
+![AudioDial control surface preview](Assets/readme-control-surface.svg)
 
-Run `artifacts\installer\AudioDial-Setup-1.0.8.exe` to install AudioDial for the current user. The default location is `%LOCALAPPDATA%\Programs\AudioDial`. Setup creates a Start menu shortcut and an entry in Windows Installed apps. Desktop shortcut and sign-in startup are optional. Exit AudioDial from its tray menu before installing or updating. Uninstalling leaves the settings in `%LOCALAPPDATA%\AudioDial` intact.
+## Download and install
+
+Download [AudioDial Setup 1.0.8 for Windows (x64)](https://github.com/Terje-Baklund/AudioDial/releases/latest/download/AudioDial-Setup-1.0.8.exe) from the [latest GitHub release](https://github.com/Terje-Baklund/AudioDial/releases). Setup installs AudioDial for the current user under `%LOCALAPPDATA%\Programs\AudioDial`, creates a Start menu shortcut, and adds an entry in Windows Installed apps. A desktop shortcut and sign-in startup are optional. Exit AudioDial from its tray menu before installing or updating. Uninstalling leaves the settings in `%LOCALAPPDATA%\AudioDial` intact.
 
 To rebuild the installer, install Inno Setup 6 and run `.\Build-Installer.ps1` from the project folder. The script publishes the self-contained x64 application and compiles the setup executable.
 
@@ -36,6 +38,8 @@ Closing the main window hides it to the notification area. MIDI and audio contro
 The output selector chooses which device the master tag controls. Application controls cover sessions on all active outputs. An app appears in the picker when it has a window or a Windows audio session. If it has no session yet, start playback in the app. Windows creates the session when the app opens an audio stream.
 
 ## Controller modes and lights
+
+![X-Touch Mini control map](Assets/readme-controller-map.svg)
 
 The mode button offers Auto, Standard MIDI, and Mackie Control. Auto detects the mode after an input message. Selecting Standard MIDI or Mackie Control also sends the X-Touch Mini a mode selection message. The controller can also be switched by holding its MC button while reconnecting USB.
 

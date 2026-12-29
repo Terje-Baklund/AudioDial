@@ -14,7 +14,7 @@ AudioDial lets you control Windows audio with a Behringer X-Touch Mini. Assign a
 
 ## Download
 
-Download the [AudioDial 1.0.8 Windows x64 setup](https://github.com/Terje-Baklund/AudioDial/releases/latest/download/AudioDial-Setup-1.0.8.exe) from [GitHub Releases](https://github.com/Terje-Baklund/AudioDial/releases). Setup installs for the current user and includes the .NET runtime. It adds a Start menu shortcut; desktop shortcut and sign-in startup are optional. Exit AudioDial from its tray menu before updating. Uninstalling keeps settings in `%LOCALAPPDATA%\AudioDial`.
+Download the [AudioDial 1.0.9 Windows x64 setup](https://github.com/Terje-Baklund/AudioDial/releases/download/v1.0.9/AudioDial-Setup-1.0.9.exe) from [GitHub Releases](https://github.com/Terje-Baklund/AudioDial/releases/latest). Setup includes the .NET runtime and adds a Start menu shortcut. A desktop shortcut and sign-in startup are optional. Exit AudioDial from its tray menu before updating. Uninstalling keeps settings in `%LOCALAPPDATA%\AudioDial`.
 
 ## Quick start
 
@@ -30,7 +30,7 @@ Download the [AudioDial 1.0.8 Windows x64 setup](https://github.com/Terje-Baklun
 - **Encoder press:** add the focused application to that dial.
 - **Upper button row:** mute or unmute the matching dial group.
 - **Lower button row:** run the action configured for that button.
-- **Fader:** control assigned apps, the master output, or a recording device. In Mackie Control mode, **A** shows AudioDial and **B** toggles fader mute.
+- **Fader** controls assigned apps, the master output, or a recording device. In Mackie Control mode, **A** brings the running AudioDial window to the foreground and **B** toggles fader mute.
 - **Popup:** briefly shows the channel, level, and mute state. Its corner can be changed with **Popup position**.
 
 Closing the window hides AudioDial in the notification area so MIDI controls keep working. Reopen it from the tray icon. Choose **Exit AudioDial** in the tray menu to quit. Use the **Startup** control to launch it when you sign in.
@@ -48,6 +48,6 @@ To build the self-contained x64 installer, install Inno Setup 6 and run `.\Build
 
 ## Troubleshooting
 
-- If an app is missing from the target list, start audio in it and select **Refresh**.
+- AudioDial reconnects to devices and apps as they start. If a dial says **Waiting for audio**, start playback in the assigned app. **Focus** follows the last active app outside AudioDial.
 - If MIDI messages arrive but the controller lights stay off, select the matching MIDI output and run **Test controller lights** from the MIDI menu.
 - If an encoder does not adjust volume, check its MIDI input and mapping in the gear menu.

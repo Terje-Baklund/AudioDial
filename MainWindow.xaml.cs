@@ -9,7 +9,7 @@ namespace AudioDial;
 
 public partial class MainWindow : Window
 {
-    readonly AudioEngine audio=new(); readonly MidiInput midi=new(); readonly AppCatalog catalog=new();
+    readonly AudioEngine audio; readonly MidiInput midi=new(); readonly AppCatalog catalog=new();
     readonly ForegroundTracker foreground=new(); MixerOverlay? overlay;
     readonly MediaSession mediaSession=new();
     readonly SemaphoreSlim mediaGate=new(1,1);
@@ -22,6 +22,9 @@ public partial class MainWindow : Window
     readonly MidiInbox midiInbox=new();
     readonly DispatcherTimer midiTimer=new(DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(16)};
     long lastContinuous;
+    long lastAudioRefresh;
+    long nextMidiRetry;
+    uint displayedFocusPid;
     long previousMidiCount;
     long lastMidiSample=Stopwatch.GetTimestamp();
     double midiRate;
@@ -44,11 +47,11 @@ public partial class MainWindow : Window
     public MainWindow(bool diagnostic=false,bool testTray=false)
     {
         this.diagnostic=diagnostic;
+        audio=new AudioEngine(config.SelectedOutputId);
         InitializeComponent();
         var workArea=SystemParameters.WorkArea;
         Width=Math.Max(MinWidth,Math.Min(Width,workArea.Width-24));
         Height=Math.Max(MinHeight,Math.Min(Height,workArea.Height-24));
-        if(config.SelectedOutputId!=null&&audio.Outputs.Any(x=>x.Id==config.SelectedOutputId))audio.SelectOutput(config.SelectedOutputId);
         catalog.Find(audio.Sessions);
         for(int i=0;i<8;i++){var card=new Card(i);cards.Add(card);Cards.Children.Add(card.Root);BuildCard(card);}
         activeMode=config.ControllerMode is "MC" or "Standard"?config.ControllerMode:null;
@@ -56,15 +59,24 @@ public partial class MainWindow : Window
         BuildActions();midi.Message+=OnMidi;ConnectPreferred();RefreshView();
         RefreshStartupButton();
         RefreshDialStepButton();
-        foreground.Changed+=()=>Dispatcher.InvokeAsync(()=>{foreach(var c in cards)if(Setup.Groups[c.Index].Contains("FOCUS"))RenderTags(c);RefreshView();});
+        foreground.Changed+=()=>Dispatcher.InvokeAsync(()=>{
+            if(!exiting&&(Setup.Groups.Any(g=>g.Contains("FOCUS"))||EffectiveFaderTargets.Contains("FOCUS")))
+                RefreshView();
+        });
         midiTimer.Tick+=(_,_)=>{foreach(var packet in midiInbox.Drain())HandleMidi(packet.Message,packet.RelativeDelta);};midiTimer.Start();
         timer.Tick+=(_,_)=>{
             foreground.Poll();
+            if(!diagnostic&&(midi.DeviceName==null||midi.OutputName==null)&&Environment.TickCount64>=nextMidiRetry){
+                nextMidiRetry=Environment.TickCount64+3000;
+                if(midi.DeviceName==null)ConnectPreferred();
+                else ConnectLights(midi.DeviceName);
+            }
             long now=Stopwatch.GetTimestamp(),count=midiInbox.Received;
             midiRate=(count-previousMidiCount)/Math.Max(0.001,Stopwatch.GetElapsedTime(lastMidiSample,now).TotalSeconds);
             previousMidiCount=count;lastMidiSample=now;UpdateMidiMonitor();
-            if(lastContinuous!=0&&Stopwatch.GetElapsedTime(lastContinuous)<TimeSpan.FromMilliseconds(250))return;
-            audio.Refresh();RefreshView();
+            if(lastContinuous!=0&&Stopwatch.GetElapsedTime(lastContinuous)<TimeSpan.FromMilliseconds(250)
+                &&Stopwatch.GetElapsedTime(lastAudioRefresh)<TimeSpan.FromSeconds(3))return;
+            RefreshAudio();
         };timer.Start();
         if(!diagnostic||testTray){
             tray=new TrayIcon(ShowFromTray,ExitFromTray);
@@ -79,9 +91,26 @@ public partial class MainWindow : Window
     public void ShowFromTray()
     {
         if(exiting)return;
-        Show();
-        if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;
-        Activate();
+        if(!IsVisible)Show();
+        RestoreIfMinimized(this);
+        // An open action or dial-step editor disables its owner.
+        var target=OwnedWindows.OfType<Window>().FirstOrDefault(w=>w.IsVisible)??this;
+        if(target!=this)RestoreIfMinimized(target);
+        if(!target.IsActive&&!target.Activate())
+        {
+            // MIDI input doesn't always grant foreground activation. Raise the
+            // window for this request only, then restore its normal stacking.
+            bool wasTopmost=target.Topmost;
+            try{target.Topmost=true;target.Activate();}
+            finally{target.Topmost=wasTopmost;}
+        }
+        if(target.IsActive&&!target.IsKeyboardFocusWithin)target.Focus();
+    }
+    static void RestoreIfMinimized(Window window)
+    {
+        const int SW_RESTORE=9;
+        if(window.WindowState==WindowState.Minimized)
+            ShowWindow(new System.Windows.Interop.WindowInteropHelper(window).Handle,SW_RESTORE);
     }
     internal void ExitFromTray()
     {
@@ -170,10 +199,13 @@ public partial class MainWindow : Window
     }
     void RenderTags(Card c)
     {
+        var choices=Setup.Groups[c.Index].Select(Choice).ToArray();
+        if(c.RenderedTags.SequenceEqual(choices))return;
+        c.RenderedTags=choices;
         c.Tags.Children.Clear();
-        foreach(var key in Setup.Groups[c.Index])
+        foreach(var choice in choices)
         {
-            var choice=Choice(key);var row=new Grid();
+            var key=choice.Key;var row=new Grid();
             row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
             row.Children.Add(AppIcon(choice));var name=Label(choice.Name,12);name.TextWrapping=TextWrapping.Wrap;name.TextTrimming=TextTrimming.None;Grid.SetColumn(name,1);row.Children.Add(name);
             var remove=new TextBlock{Text="×",Foreground=Brush("#B5B5B5"),VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(3,0,0,0)};Grid.SetColumn(remove,2);row.Children.Add(remove);
@@ -219,13 +251,27 @@ public partial class MainWindow : Window
         if(!Setup.Groups[index].Contains(key))Setup.Groups[index].Add(key);
         Save();RenderTags(cards[index]);RefreshView();Activity.Text=$"Channel {index+1} now includes {Choice(key).Name}";
     }
-    string[] Resolve(IEnumerable<string> keys)=>keys.SelectMany(key=>key=="FOCUS"?FocusedAudioKeys():new[]{key}).Distinct().ToArray();
-    string[] FocusedAudioKeys()
-    {
-        foreground.Poll();
-        return FocusRouting.Resolve(foreground.ProcessId,foreground.Key,audio.Sessions);
-    }
+    string[] Resolve(IEnumerable<string> keys)=>keys.SelectMany(key=>key=="FOCUS"?
+        FocusRouting.Resolve(foreground.ProcessId,foreground.Key,audio.Sessions):new[]{key}).Distinct().ToArray();
     string[] Targets(int index)=>Resolve(Setup.Groups[index]);
+    string[] LiveTargets(List<string> assignments)
+    {
+        if(assignments.Contains("FOCUS")){
+            foreground.Poll();
+            // A MIDI event can arrive before the queued foreground update.
+            // Rebase the relative encoder on the new app before applying a tick.
+            if(displayedFocusPid!=foreground.ProcessId)RefreshAudio();
+        }
+        var targets=Resolve(assignments);
+        if(TargetLevels(targets).Count!=0)return targets;
+        if(assignments.Count!=0&&Stopwatch.GetElapsedTime(lastAudioRefresh)>=TimeSpan.FromMilliseconds(250)){
+            RefreshAudio();
+            targets=Resolve(assignments);
+            if(TargetLevels(targets).Count!=0)return targets;
+        }
+        Activity.Text=assignments.Count==0?"No targets assigned.":"Waiting for audio.";
+        return [];
+    }
     void ShowOverlay(int index,string operation)
     {
         if(diagnostic)return;
@@ -233,18 +279,33 @@ public partial class MainWindow : Window
         string name=string.Join(", ",names);if(string.IsNullOrWhiteSpace(name))name="No applications assigned";
         overlay??=new MixerOverlay();overlay.Corner=config.OverlayPosition;overlay.Display(index,name,positions[index],cards[index].IsMuted,operation);
     }
+    void RefreshAudio(bool reopen=false)
+    {
+        if(reopen)audio.RefreshOutputs();else audio.Refresh();
+        lastAudioRefresh=Stopwatch.GetTimestamp();
+        // Pick up labels and icons for assigned apps that started after AudioDial.
+        if(reopen||audio.Sessions.Any(s=>catalog.Lookup(s.Key)==null&&
+            (Setup.Groups.Any(g=>g.Contains(s.Key))||EffectiveFaderTargets.Contains(s.Key))))
+            catalog.Find(audio.Sessions);
+        RefreshView();
+    }
     void RefreshView()
     {
+        foreground.Poll();
+        bool focusChanged=displayedFocusPid!=foreground.ProcessId;
+        displayedFocusPid=foreground.ProcessId;
         AudioStatus.Text=audio.Status;
         OutputButton.Content=DeviceLabel("\uE7F5",audio.Outputs.FirstOrDefault(x=>x.Id==audio.SelectedOutputId)?.Name??"No output device");
         MidiButton.Content=DeviceLabel("\uE8D6",midi.DeviceName??"MIDI disconnected");
         ModeButton.Content=DeviceLabel("\uE713",config.ControllerMode=="Auto"?$"Auto · {activeMode??"waiting"}":activeMode=="MC"?"Mackie Control":"Standard MIDI");
         syncing=true;
         try{foreach(var c in cards){
+            RenderTags(c);
             var targets=Targets(c.Index);
             var levels=TargetLevels(targets).Select(s=>ToPosition(s.Volume)).ToList();
             bool any=levels.Count>0;double observed=any?levels.Average():0;double position=observed;
             int index=c.Index;
+            if(!any||(focusChanged&&Setup.Groups[index].Contains("FOCUS")))encoderObserved[index]=null;
             // Keep fractional detents across Windows' quantized endpoint readbacks.
             if(any&&encoderObserved[index] is double previous)
             {
@@ -275,7 +336,7 @@ public partial class MainWindow : Window
     {
         var levels=audio.Sessions.Where(s=>targets.Contains(s.Key)).Select(s=>(s.Volume,s.Muted)).ToList();
         levels.AddRange(audio.Inputs.Where(s=>targets.Contains(s.Key)).Select(s=>(s.Volume,s.Muted)));
-        if(targets.Contains("MASTER")&&audio.SelectedOutputId!=null)levels.Add((audio.MasterVolume,audio.MasterMuted));
+        if(targets.Contains("MASTER")&&audio.MasterAvailable)levels.Add((audio.MasterVolume,audio.MasterMuted));
         return levels;
     }
     static float ToScalar(double percent)=>VolumeCurve.ToScalar(percent);
@@ -286,7 +347,7 @@ public partial class MainWindow : Window
         c.Mute.Content=row;c.Mute.Background=Brush(!available?"#282828":muted?"#343434":"#4A2C14");
         c.Mute.BorderBrush=Brush(!available?"#3D3D3D":muted?"#888888":"#E3791D");c.Mute.IsEnabled=available;
     }
-    void Refresh_Click(object sender,RoutedEventArgs e){audio.RefreshOutputs();audio.Refresh();foreach(var c in cards)RenderTags(c);RefreshView();Activity.Text="Audio devices and sessions refreshed.";}
+    void Refresh_Click(object sender,RoutedEventArgs e){RefreshAudio(true);Activity.Text="Audio devices and sessions refreshed.";}
     void OverlaySettings_Click(object sender,RoutedEventArgs e)
     {
         DevicePopup((FrameworkElement)sender,new[]{"TopLeft","TopRight","BottomLeft","BottomRight"}.Select(c=>
@@ -327,9 +388,9 @@ public partial class MainWindow : Window
     }
     void ToggleFaderMute()
     {
-        var targets=Resolve(EffectiveFaderTargets);
-        if(targets.Length==0){Activity.Text="Assign a fader target first.";return;}
-        if(TargetLevels(targets).Count==0){Activity.Text="No assigned fader target has an active audio control.";return;}
+        if(EffectiveFaderTargets.Count==0){Activity.Text="Assign a fader target first.";return;}
+        var targets=LiveTargets(EffectiveFaderTargets);
+        if(targets.Length==0)return;
         var result=audio.ToggleMuteDetailed(targets);Activity.Text=result.Message;
         audio.Refresh();RefreshView();
         if(result.Muted.HasValue)ShowFaderOverlay(FaderSlider.Value,result.Muted.Value?"Muted":"Unmuted");
@@ -349,8 +410,9 @@ public partial class MainWindow : Window
     }
     void ApplyFader(double value)
     {
-        if(EffectiveFaderTargets.Count==0)return;
-        value=Math.Clamp(value,0,100);Activity.Text=audio.SetVolume(Resolve(EffectiveFaderTargets),ToScalar(value));
+        var targets=LiveTargets(EffectiveFaderTargets);
+        if(targets.Length==0)return;
+        value=Math.Clamp(value,0,100);Activity.Text=audio.SetVolume(targets,ToScalar(value));
         syncing=true;try{FaderSlider.Value=value;FaderPercent.Text=$"{value:0}%";}finally{syncing=false;}
         ShowFaderOverlay(value);
     }
@@ -379,15 +441,20 @@ public partial class MainWindow : Window
     {
         try{
             midi.Open(device.Id);config.MidiDeviceName=device.Name;sent.Clear();outputError=null;
-            var outputs=midi.Outputs();
-            var output=outputs.FirstOrDefault(x=>x.Name==config.MidiOutputName)
-                ??outputs.FirstOrDefault(x=>x.Name==device.Name)
-                ??outputs.FirstOrDefault(x=>x.Name.Contains("X-TOUCH",StringComparison.OrdinalIgnoreCase));
-            if(output!=null)OpenOutput(output);else outputError="Choose a MIDI output for lights.";
-            if(activeMode!=null)SendModeToDevice(activeMode);
+            ConnectLights(device.Name);
             Save();Activity.Text="Connected to "+device.Name;
         }catch(Exception ex){Activity.Text=ex.Message;}
         RefreshView();
+    }
+    void ConnectLights(string inputName)
+    {
+        var outputs=midi.Outputs();
+        var output=outputs.FirstOrDefault(x=>x.Name==config.MidiOutputName)
+            ??outputs.FirstOrDefault(x=>x.Name==inputName)
+            ??outputs.FirstOrDefault(x=>x.Name.Contains("X-TOUCH",StringComparison.OrdinalIgnoreCase));
+        if(output==null){outputError="Choose a MIDI output for lights.";return;}
+        OpenOutput(output);
+        if(activeMode!=null)SendModeToDevice(activeMode);
     }
     void OpenOutput(MidiDevice device)
     {
@@ -527,16 +594,22 @@ public partial class MainWindow : Window
         if(!press&&!cc)return;
         for(int i=0;i<8;i++){
             if(cc&&Matches("turn",i,m)){
+                var targets=LiveTargets(Setup.Groups[i]);
+                if(targets.Length==0)return;
                 lastContinuous=Stopwatch.GetTimestamp();
                 double position=activeMode=="MC"?VolumeCurve.StepEncoder(positions[i],relativeDelta??XTouchProtocol.RelativeDelta(m.Value),config.EncoderStepDb):m.Value/127.0*100;
                 if(activeMode=="MC"){encoderObserved[i]??=positions[i];encoderPending[i]=true;}
                 else{encoderObserved[i]=null;encoderPending[i]=false;}
-                positions[i]=position;Activity.Text=audio.SetVolume(Targets(i),ToScalar(position));
+                positions[i]=position;Activity.Text=audio.SetVolume(targets,ToScalar(position));
                 syncing=true;try{cards[i].Slider.Value=position;cards[i].Dial.SetLevel(position,true);cards[i].Percent.Text=$"{position:0}%";}finally{syncing=false;}
                 UpdateFeedback();ShowOverlay(i,"Volume");return;
             }
             if(press&&Matches("push",i,m)){AssignForeground(i);return;}
-            if(press&&Matches("mute",i,m)){Activity.Text=audio.ToggleMute(Targets(i));audio.Refresh();RefreshView();ShowOverlay(i,cards[i].IsMuted?"Muted":"Unmuted");return;}
+            if(press&&Matches("mute",i,m)){
+                var targets=LiveTargets(Setup.Groups[i]);
+                if(targets.Length==0)return;
+                Activity.Text=audio.ToggleMute(targets);RefreshAudio();ShowOverlay(i,cards[i].IsMuted?"Muted":"Unmuted");return;
+            }
             if(press&&!NativeXTouch&&Matches("action",i,m)){RunAction(i);return;}
         }
         Activity.Text="MIDI received · "+lastMidi;
@@ -737,13 +810,15 @@ public partial class MainWindow : Window
             using var stream=System.IO.File.Create(path);encoder.Save(stream);
         }finally{syncing=false;}
     }
-    void Save(){if(diagnostic)return;try{config.SelectedOutputId=audio.SelectedOutputId;config.Save();}catch(Exception ex){Activity.Text="Settings could not be saved · "+ex.Message;}}
+    void Save(){if(diagnostic)return;try{config.Save();}catch(Exception ex){Activity.Text="Settings could not be saved · "+ex.Message;}}
     [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]static extern bool ShowWindow(IntPtr window,int command);
     [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr window,out uint pid);
     sealed class Card
     {
         public int Index{get;} public Grid Root{get;} public StackPanel Body{get;}=new();public StackPanel Controls{get;}=new();
         public Border ActionBox{get;}
+        public AppChoice[] RenderedTags=[];
         public StackPanel Tags=null!;public Slider Slider=null!;public TextBlock Level=null!,Percent=null!;public Button Mute=null!,Action=null!;public bool IsMuted;public EncoderDial Dial=null!;
         public Card(int index)
         {

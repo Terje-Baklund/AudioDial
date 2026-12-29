@@ -16,6 +16,10 @@ public sealed class AudioEngine : IDisposable
     readonly Dictionary<string,(string Name,IAudioEndpointVolume Volume)> inputVolumes=new();
     IMMDeviceEnumerator? enumerator;
     IAudioEndpointVolume? master;
+    string? preferredOutputId;
+    long nextDeviceScan;
+    long startupRebindAt=Environment.TickCount64+6000;
+    public bool MasterAvailable=>master!=null;
     public List<OutputDevice> Outputs {get;private set;}=[];
     public List<AudioSession> Sessions {get;private set;}=[];
     public List<AudioInput> Inputs {get;private set;}=[];
@@ -23,11 +27,12 @@ public sealed class AudioEngine : IDisposable
     public float MasterVolume {get;private set;}
     public bool MasterMuted {get;private set;}
     public string Status {get;private set;}="Starting audio service";
-    public AudioEngine()
+    public AudioEngine(string? preferredOutputId=null)
     {
+        this.preferredOutputId=preferredOutputId;
         thread=new Thread(()=>{foreach(var action in work.GetConsumingEnumerable())action();}){IsBackground=true,Name="Core Audio"};
         thread.SetApartmentState(ApartmentState.MTA);thread.Start();
-        Invoke(()=>{try{enumerator=(IMMDeviceEnumerator)new MMDeviceEnumerator(); Reopen();}catch(Exception ex){Status=ex.Message;}return 0;});
+        RefreshOutputs();
     }
     T Invoke<T>(Func<T> action)
     {
@@ -36,92 +41,152 @@ public sealed class AudioEngine : IDisposable
         return completion.Task.GetAwaiter().GetResult();
     }
     static void Check(int hr){if(hr<0)Marshal.ThrowExceptionForHR(hr);}
-    public void RefreshOutputs()=>Invoke(()=>{Reopen();return 0;});
-    void Reopen()
-    {
-        if(enumerator==null)return;
-        foreach(var d in devices)try{d.Manager.UnregisterSessionNotification(d.Listener);}catch{}
-        devices.Clear(); master=null;inputVolumes.Clear();Inputs=[];
-        try
-        {
-            Check(enumerator.EnumAudioEndpoints(0,1,out var collection));Check(collection.GetCount(out int count));
-            var outputs=new List<OutputDevice>();
-            for(int i=0;i<count;i++)
-            {
-                Check(collection.Item(i,out var dev));Check(dev.GetId(out var id));string name=$"Output {i+1}";
-                try{Check(dev.OpenPropertyStore(0,out var store));var key=new PropertyKey{FormatId=new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"),PropertyId=14};Check(store.GetValue(ref key,out var value));try{if(value.Type==31)name=Marshal.PtrToStringUni(value.Pointer)??name;}finally{PropVariantClear(ref value);}}catch{}
-                outputs.Add(new(id,name));
-                try
-                {
-                    var iid=new Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F");Check(dev.Activate(ref iid,23,IntPtr.Zero,out var obj));var manager=(IAudioSessionManager2)obj;
-                    var listener=new SessionListener();Check(manager.RegisterSessionNotification(listener));
-                    Check(manager.GetSessionEnumerator(out var en));Check(en.GetCount(out _));
-                devices.Add(new(id,name,manager,listener));
-                }catch(Exception ex){Status=$"Could not open {name}: {ex.Message}";}
-            }
-            Outputs=outputs;
-            if(!outputs.Any(x=>x.Id==SelectedOutputId))
-            {
-                SelectedOutputId=null;
-                if(enumerator.GetDefaultAudioEndpoint(0,1,out var def)>=0&&def.GetId(out var defaultId)>=0)SelectedOutputId=defaultId;
-                SelectedOutputId??=outputs.FirstOrDefault()?.Id;
-            }
-            OpenInputs();OpenMaster();RefreshCore();
-        }catch(Exception ex){Status=ex.Message;}
-    }
-    void OpenInputs()
-    {
-        if(enumerator==null)return;
-        if(enumerator.EnumAudioEndpoints(1,1,out var collection)<0||collection.GetCount(out int count)<0)return;
-        for(int i=0;i<count;i++)try{
-            Check(collection.Item(i,out var dev));Check(dev.GetId(out var id));string name=$"Input {i+1}";
-            try{Check(dev.OpenPropertyStore(0,out var store));var key=new PropertyKey{FormatId=new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"),PropertyId=14};Check(store.GetValue(ref key,out var value));try{if(value.Type==31)name=Marshal.PtrToStringUni(value.Pointer)??name;}finally{PropVariantClear(ref value);}}catch{}
-            var iid=new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");Check(dev.Activate(ref iid,23,IntPtr.Zero,out var obj));
-            inputVolumes["INPUT:"+id]=(name,(IAudioEndpointVolume)obj);
-        }catch{}
-    }
-    void OpenMaster()
-    {
-        master=null;if(enumerator==null||SelectedOutputId==null)return;
-        Check(enumerator.GetDevice(SelectedOutputId,out var dev));var iid=new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
-        Check(dev.Activate(ref iid,23,IntPtr.Zero,out var obj));master=(IAudioEndpointVolume)obj;
-    }
-    public void SelectOutput(string id)=>Invoke(()=>{try{SelectedOutputId=id;OpenMaster();RefreshCore();}catch(Exception ex){Status=ex.Message;}return 0;});
+    public void RefreshOutputs()=>Invoke(()=>{RefreshCore(true);return 0;});
     public void Refresh()=>Invoke(()=>{RefreshCore();return 0;});
-    void RefreshCore()
+    public void SelectOutput(string id)=>Invoke(()=>{
+        preferredOutputId=id;
+        nextDeviceScan=0;
+        RefreshCore();
+        return 0;
+    });
+
+    static List<(string Id,IMMDevice Device)> ActiveDevices(IMMDeviceEnumerator source,int flow)
     {
-        var next=new Dictionary<string,(AudioSession,ISimpleAudioVolume)>();
-        try
+        Check(source.EnumAudioEndpoints(flow,1,out var collection));
+        Check(collection.GetCount(out int count));
+        var result=new List<(string,IMMDevice)>();
+        for(int i=0;i<count;i++)
         {
-            if(master!=null){MasterVolume=ReadEndpoint(master);Check(master.GetMute(out var m));MasterMuted=m;}
-            var inputs=new List<AudioInput>();
-            foreach(var (key,input) in inputVolumes)try{
-                float volume=ReadEndpoint(input.Volume);Check(input.Volume.GetMute(out var muted));
-                inputs.Add(new(key,input.Name,volume,muted));
-            }catch{}
-            Inputs=inputs;
-            foreach(var d in devices)
-            {
-                Check(d.Manager.GetSessionEnumerator(out var en));Check(en.GetCount(out int count));
+            Check(collection.Item(i,out var device));
+            Check(device.GetId(out var id));
+            result.Add((id,device));
+        }
+        return result;
+    }
+    static string DeviceName(IMMDevice device,string fallback)
+    {
+        try{
+            Check(device.OpenPropertyStore(0,out var store));
+            var key=new PropertyKey{FormatId=new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"),PropertyId=14};
+            Check(store.GetValue(ref key,out var value));
+            try{if(value.Type==31)return Marshal.PtrToStringUni(value.Pointer)??fallback;}
+            finally{PropVariantClear(ref value);}
+        }catch{}
+        return fallback;
+    }
+    static IAudioEndpointVolume OpenVolume(IMMDevice device)
+    {
+        var iid=typeof(IAudioEndpointVolume).GUID;
+        Check(device.Activate(ref iid,23,IntPtr.Zero,out var obj));
+        return (IAudioEndpointVolume)obj;
+    }
+    void RemoveOutput(OutputState device)
+    {
+        try{device.Manager.UnregisterSessionNotification(device.Listener);}catch{}
+        devices.Remove(device);
+    }
+    string? DiscoverDevices(bool reopen)
+    {
+        string? error=null;
+        enumerator??=(IMMDeviceEnumerator)new MMDeviceEnumerator();
+        var outputs=ActiveDevices(enumerator,0);
+        var inputs=ActiveDevices(enumerator,1);
+        // Keep healthy session listeners across scans. Windows can expose an
+        // endpoint before its volume control or session manager is ready.
+        foreach(var d in devices.ToArray())
+            if(reopen||!outputs.Any(o=>o.Id==d.Id))RemoveOutput(d);
+        foreach(var key in inputVolumes.Keys.ToArray())
+            if(reopen||!inputs.Any(i=>"INPUT:"+i.Id==key))inputVolumes.Remove(key);
+
+        var available=new List<OutputDevice>();
+        foreach(var (id,dev) in outputs)
+        {
+            var existing=devices.FirstOrDefault(d=>d.Id==id);
+            string name=existing?.Name??DeviceName(dev,$"Output {available.Count+1}");
+            available.Add(new(id,name));
+            if(existing!=null)continue;
+            try{
+                var iid=typeof(IAudioSessionManager2).GUID;
+                Check(dev.Activate(ref iid,23,IntPtr.Zero,out var obj));
+                var manager=(IAudioSessionManager2)obj;
+                var listener=new SessionListener();
+                Check(manager.RegisterSessionNotification(listener));
+                devices.Add(new(id,name,manager,listener));
+            }catch(Exception ex){error=$"Could not open {name}: {ex.Message}";}
+        }
+        Outputs=available;
+        foreach(var (id,dev) in inputs)
+        {
+            string key="INPUT:"+id;
+            if(inputVolumes.ContainsKey(key))continue;
+            try{inputVolumes[key]=(DeviceName(dev,$"Input {inputVolumes.Count+1}"),OpenVolume(dev));}
+            catch(Exception ex){error=ex.Message;}
+        }
+
+        // The temporary default must never replace the user's saved choice.
+        var selected=available.FirstOrDefault(o=>o.Id==preferredOutputId);
+        if(selected==null&&enumerator.GetDefaultAudioEndpoint(0,1,out var def)>=0&&def.GetId(out var defaultId)>=0)
+            selected=available.FirstOrDefault(o=>o.Id==defaultId);
+        selected??=available.FirstOrDefault();
+        if(reopen||SelectedOutputId!=selected?.Id)master=null;
+        SelectedOutputId=selected?.Id;
+        if(master==null&&selected!=null)
+            master=OpenVolume(outputs.First(o=>o.Id==selected.Id).Device);
+        return error;
+    }
+    void RefreshCore(bool force=false)
+    {
+        long now=Environment.TickCount64;
+        // Do one full rebind after sign-in, then only open new or failed devices.
+        bool startupRebind=now>=startupRebindAt;
+        string? error=null;
+        if(force||startupRebind||now>=nextDeviceScan)
+        {
+            if(startupRebind)startupRebindAt=long.MaxValue;
+            nextDeviceScan=now+3000;
+            try{error=DiscoverDevices(force||startupRebind);}
+            catch(Exception ex){enumerator=null;error=ex.Message;}
+        }
+        if(master!=null)try{
+            MasterVolume=ReadEndpoint(master);
+            Check(master.GetMute(out var muted));
+            MasterMuted=muted;
+        }catch(Exception ex){master=null;error=ex.Message;}
+
+        var inputs=new List<AudioInput>();
+        foreach(var (key,input) in inputVolumes.ToArray())try{
+            float volume=ReadEndpoint(input.Volume);
+            Check(input.Volume.GetMute(out var muted));
+            inputs.Add(new(key,input.Name,volume,muted));
+        }catch(Exception ex){inputVolumes.Remove(key);error=ex.Message;}
+        Inputs=inputs;
+
+        // A disconnected output must not prevent the remaining apps from updating.
+        controls.Clear();
+        foreach(var d in devices.ToArray())
+        {
+            try{
+                Check(d.Manager.GetSessionEnumerator(out var en));
+                Check(en.GetCount(out int count));
                 foreach(var c in d.Listener.Drain())d.Keep(c);
                 for(int i=0;i<count;i++)if(en.GetSession(i,out var c)>=0)d.Keep(c);
-                foreach(var entry in d.Sessions.ToArray())
+            }catch(Exception ex){RemoveOutput(d);error=ex.Message;continue;}
+            foreach(var entry in d.Sessions.ToArray())
+            {
+                try
                 {
-                    try
-                    {
-                        var c=(IAudioSessionControl2)entry.Value;Check(c.GetState(out int state));
-                        if(state==2){d.Sessions.Remove(entry.Key);continue;}
-                        Check(c.GetProcessId(out uint pid));if(pid==0)continue;
-                        string name;try{using var p=Process.GetProcessById((int)pid);name=p.ProcessName;}catch{name="Process "+pid;}
-                        var volume=(ISimpleAudioVolume)entry.Value;Check(volume.GetMasterVolume(out float scalar));Check(volume.GetMute(out bool muted));
-                        var session=new AudioSession(name=="Process "+pid?"PID:"+pid:"APP:"+name.ToUpperInvariant(),name,pid,d.Name,scalar,muted);
-                        next[d.Id+":"+entry.Key]=(session,volume);
-                    }catch{}
-                }
+                    var c=(IAudioSessionControl2)entry.Value;Check(c.GetState(out int state));
+                    if(state==2){d.Sessions.Remove(entry.Key);continue;}
+                    Check(c.GetProcessId(out uint pid));if(pid==0)continue;
+                    string name;try{using var p=Process.GetProcessById((int)pid);name=p.ProcessName;}catch{name="Process "+pid;}
+                    var volume=(ISimpleAudioVolume)entry.Value;Check(volume.GetMasterVolume(out float scalar));Check(volume.GetMute(out bool muted));
+                    var session=new AudioSession(name=="Process "+pid?"PID:"+pid:"APP:"+name.ToUpperInvariant(),name,pid,d.Name,scalar,muted);
+                    controls[d.Id+":"+entry.Key]=(session,volume);
+                }catch{d.Sessions.Remove(entry.Key);}
             }
-            controls.Clear();foreach(var item in next)controls[item.Key]=item.Value;
-            Sessions=controls.Values.Select(x=>x.Session).ToList();Status=$"{Sessions.Count} audio sessions on {devices.Count} outputs";
-        }catch(Exception ex){Status="Audio error: "+ex.Message;}
+        }
+        Sessions=controls.Values.Select(x=>x.Session).ToList();
+        Status=error!=null?"Audio error: "+error:$"{Sessions.Count} audio sessions on {devices.Count} outputs";
     }
     public string SetVolume(string[] targets,float value)=>Invoke(()=>{
         int changed=0;string? error=null;value=Math.Clamp(value,0,1);

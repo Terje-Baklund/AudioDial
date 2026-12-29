@@ -7,6 +7,7 @@ public sealed class ForegroundTracker : IDisposable
 {
     readonly WinEventProc callback;
     readonly IntPtr hook;
+    long retryLookupAt;
     public string? Key {get;private set;}
     public uint ProcessId {get;private set;}
     public string? Name {get;private set;}
@@ -25,7 +26,9 @@ public sealed class ForegroundTracker : IDisposable
         var cls=new StringBuilder(128);GetClassName(window,cls,cls.Capacity);
         if(cls.ToString() is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "Progman" or "WorkerW")return;
         GetWindowThreadProcessId(window,out uint pid);if(pid==0||pid==Environment.ProcessId)return;
-        if(pid==ProcessId)return;
+        // During sign-in a new process may have a window before it can be
+        // inspected. Keep PID routing available while retrying the app name.
+        if(pid==ProcessId&&Environment.TickCount64<retryLookupAt)return;
         string name="Process "+pid;
         string key="PID:"+pid;
         try{
@@ -41,6 +44,8 @@ public sealed class ForegroundTracker : IDisposable
             }catch{}
         }catch{}
         // Retain the window PID even when a protected process denies inspection.
+        retryLookupAt=key.StartsWith("PID:")?Environment.TickCount64+2000:long.MaxValue;
+        if(pid==ProcessId&&key==Key)return;
         ProcessId=pid;Key=key;Name=name;Changed?.Invoke();
     }
     public void Dispose(){if(hook!=IntPtr.Zero)UnhookWinEvent(hook);}
